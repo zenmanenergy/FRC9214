@@ -40,7 +40,7 @@ class MyRobot(commands2.TimedCommandRobot):                         # our robot:
         self.autoCommand = None                                     # no auto yet (None = nothing)
 
     def makeAuto(self):                                             # builds what autonomous will do
-        return self.autos.auto("Test S-Curve")                      # this auto uses both names (PathPlanner app)
+        return self.autos.auto("Test S-Curve")                      # this auto uses printHello (add lockWheels in the app)
 
     def autonomousInit(self) -> None:                               # runs once when enabled in Autonomous
         self.autoCommand = self.makeAuto()                          # build the auto (makeAuto, above)

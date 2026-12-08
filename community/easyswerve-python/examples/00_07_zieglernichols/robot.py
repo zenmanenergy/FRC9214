@@ -19,6 +19,10 @@ On the robot: wheels ON the floor (that's the load they steer in a match),
 robot on a clear patch of floor. Enable in Autonomous. The wheels wiggle
 and buzz for about 20 seconds; the robot doesn't drive. Read the console.
 
+During step 2 the steering motors may draw 40 A instead of 20 A (a 20 A limit
+cuts the power so much that the wheel can never swing freely). Use a charged
+battery.
+
 To use this example: copy this file over robot.py in the project folder
 (the file next to robot_settings.py), then deploy: py -m robotpy deploy
 
@@ -31,7 +35,7 @@ import dataclasses
 import commands2                                                              # command-based robot library
 
 from easyswerve import Drivetrain                                             # the swerve drivetrain (4 modules)
-from easyswerve.tuning.zieglernichols import SteeringStepCheck, ZieglerNicholsTest
+from easyswerve.tuning.zieglernichols import SteeringStepCheck, ZieglerNicholsTest, describeTrials
 
 RULES = {                                                                     # Ziegler and Nichols' table. Columns:
     "P only":         (0.50,  None,  None),                                   # kP: P = kP x Ku
@@ -93,6 +97,13 @@ class MyRobot(commands2.TimedCommandRobot):                                   # 
         if len(found) < len(results):                                         # a module had no result?
             for problem in problems:
                 print(f"  Why: {problem}")
+            for r in results:                                                 # what the last few P values did, per module
+                if r.ku is None and r.trials:                                 # (so you can see WHY there was no result)
+                    print(f"  {r.name}, last tries:")
+                    for line in describeTrials(r, last=4):
+                        print(line)
+            if any("never kept" in problem for problem in problems):          # the wheel never swung:
+                print("  Tip: try ZieglerNicholsTest(dt, ..., currentLimitA=60) in makeAuto.")
             print("Not every module gave a result: gains unchanged.")
             return                                                            # stop here
 

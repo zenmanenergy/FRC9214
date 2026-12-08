@@ -1,6 +1,6 @@
 # Setup step 0: Your robot's settings
 
-## What this step is for
+## What it does
 
 The code in this project works for any robot built from REV EasySwerve modules. But every robot is wired a little differently. **robot_settings.py** is the one file that tells the code how YOUR robot is built: which motor controller is which, where each sensor is plugged in, and how big the robot is.
 
@@ -12,6 +12,35 @@ In this step you:
 4. Read the robot's report, which prints your settings back in plain English and points out anything that looks wrong.
 
 Nothing moves in this step.
+
+## Before you start
+
+You need:
+
+- A laptop with Windows, VS Code, Python and RobotPy installed (the root README.md, Day 1, steps 1 to 3). If this is a new laptop, do that first.
+- The robot built, wired and powered by a battery, with its radio on.
+- The Driver Station installed (it comes with the FRC Game Tools).
+- Nothing else: you do not need to have done any other example.
+
+Equipment:
+
+- A tape measure with centimeters
+- A pen and a printed copy of the worksheet below (or a notebook)
+- A USB-C cable and a laptop with REV Hardware Client installed
+- Masking tape and a marker to label the SPARK MAXes
+
+## Steps
+
+Read the sections below in order. The measuring instructions are in "Measure the robot, step by step", and the first deploy is in "Deploy for the first time".
+
+## What you should see
+
+After the first deploy the console prints "Your code is on the robot!", then each module's settings in plain English, then "things to check". The goal is that it ends with "Nothing looks wrong". Every number printed should match what you wrote on the worksheet.
+
+If it does not:
+
+- The report lists CAN IDs you did not type: you are still running the example numbers. Edit robot_settings.py, save (Ctrl+S) and deploy again.
+- The report says a size is "in cm?": you typed centimeters. Divide by 100.
 
 ## The parts of the robot
 
@@ -169,6 +198,38 @@ Where the navX2 is plugged in: "mxp" if it sits on the MXP port on top of the ro
 
 Leave VISION_ENABLED = False. The cameras come much later (docs/VISION.md).
 
+## Measure the robot, step by step
+
+Do all of these with the robot on the floor, the battery disconnected or the robot disabled. Write every number on the worksheet below, to the nearest millimeter, then convert to meters (divide centimeters by 100).
+
+TRACK_WIDTH_M (left to right wheel centers):
+
+1. Stand behind the robot and look down at it from above.
+2. Find the center of the front left wheel (the middle of the wheel's axle, where the wheel's tread is widest, seen from above) and the center of the front right wheel.
+3. Hold the tape measure flat and measure straight across from one center to the other. Write down the number.
+4. Do the same for the back left and back right wheels.
+5. The two numbers should be within 5 mm of each other. If they are not, a module is mounted crooked: tell your coach. Use the average of the two.
+
+WHEEL_BASE_M (front to back wheel centers):
+
+1. Measure from the front left wheel center to the back left wheel center, along the side of the robot.
+2. Do the same on the right side.
+3. Again the two should be within 5 mm. Use the average.
+
+ROBOT_LENGTH_M and ROBOT_WIDTH_M:
+
+1. Put the bumpers on exactly as they will be in a match.
+2. Measure the outside of the bumpers, front edge to back edge (length), and left edge to right edge (width). Measure at the widest point.
+3. Write them down. The PathPlanner app needs the same two numbers (Settings, Robot Length and Robot Width).
+
+CARPET_LENGTH_M and CARPET_WIDTH_M:
+
+1. Mark the practice area with tape, or use the real carpet.
+2. Measure the long side and the short side, edge to edge, and write them down.
+3. Check: the carpet must be at least 1 m longer than your robot, or the examples will shorten almost every move.
+
+Check your numbers before typing them in: a robot built from EasySwerve modules usually has a track width and wheel base between about 0.5 m and 0.8 m, and a bumper size a little larger than that (0.7 m to 1.0 m). A number like 60 or 68 means centimeters.
+
 ## Worksheet
 
 Print this and fill it in at the robot.
@@ -249,12 +310,56 @@ This loads robot_settings.py, so S.TRACK_WIDTH_M is the number you typed for TRA
 
 Each check is a simple question about one setting. If the answer looks wrong, it adds a note to the list. At the end, the notes are printed with numbers.
 
-## Try this
+## Change the code
 
-1. Type TRACK_WIDTH_M = 60 (centimeters by mistake), deploy, and read the report. Then fix it.
-2. Give two SPARK MAXes the same CAN ID in robot_settings.py. What does the report say?
-3. Delete a comma from one of the Module lines and deploy. Read the error, find the line, fix it.
+Work in pairs. For each exercise:
+
+1. Read the task, then write down what you think will happen. Say why.
+2. Compare your prediction with your partner's. If you disagree, good: that is the point.
+3. Make the change, deploy (step A.6), and run it. Watch and measure.
+4. Only then open "Explain this in detail" and compare it with what you saw.
+
+After each exercise, put the line back the way it was (or copy the example's robot.py again) before starting the next.
+
+### Exercise 1
+
+In robot_settings.py change TRACK_WIDTH_M = 0.6858 to TRACK_WIDTH_M = 60 (centimeters by mistake). Save, deploy, and read the report. Predict first: what will the report say? Then put the number back.
+
+<details>
+<summary>Explain this in detail</summary>
+
+The report prints a note like "TRACK_WIDTH_M: in cm? 60 cm = 0.60". In the code (robot.py of this step) each size is checked with a simple question: if value > 5 the robot cannot be 5 meters wide, so it adds a note to a list, and the list is printed at the end.
+
+Why it matters: the real code would believe the robot is 60 meters wide. The swerve math uses the wheel positions to work out how fast each wheel must spin when the robot turns, so a 60 m wide robot would command wheel speeds far too large while turning. That is why the check exists.
+
+</details>
+
+### Exercise 2
+
+Give two SPARK MAXes the same CAN ID in robot_settings.py (for example set FRONT_LEFT's turn_can to the same number as FRONT_RIGHT's turn_can). Deploy and read the report. Predict: which lines complain, and how does the message name the culprits?
+
+<details>
+<summary>Explain this in detail</summary>
+
+The report prints something like "CAN ID 1 used twice: front left steering and front right steering". The code keeps a dictionary called cans: each CAN ID is a key, and the value is a list of who uses it. After all four modules are read, any key whose list has more than one name is a duplicate.
+
+On the real robot the problem is worse than the message: two SPARK MAXes with the same ID both answer the same CAN message, so you cannot control either one separately. Every SPARK MAX must have its own ID.
+
+</details>
+
+### Exercise 3
+
+Delete one comma from one of the Module lines (for example the comma after drive_can=6). Save and deploy. Read the error in the terminal. Which line number does it name, and can you fix it using only the message?
+
+<details>
+<summary>Explain this in detail</summary>
+
+Python reports a SyntaxError and the line number of the broken line (sometimes the line just after, because Python only notices the problem when it reads on). Nothing is deployed to run, so the robot keeps its old code. Putting the comma back and deploying fixes it.
+
+What it teaches: the settings file is real Python code, so punctuation matters. A SyntaxError means "I cannot read this line". A NameError would mean a setting's name was changed or misspelled. Always read the error message from the bottom up: the last line says what is wrong, the line above it shows where.
+
+</details>
 
 Next: [00_01_checkup](../00_01_checkup/README.md)
 
-To go back to the starting robot, copy 01_basic/robot.py over robot.py.
+To go back to the starting robot, run this in the VS Code terminal, then deploy again: copy examples\01_basic\robot.py robot.py

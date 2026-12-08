@@ -28,6 +28,11 @@ kTurningFactor = 2 * math.pi
 
 kNominalVoltage = ModuleConstants.kNominalVoltage
 
+# Steering motor current limit, amps. The Ziegler-Nichols test raises it for a
+# minute (see EasySwerveModule.setSteeringTestMode): at 20 A the steering is
+# so power-limited during the test that it can never swing freely.
+kSteeringCurrentLimitA = 20
+
 # The SPARK runs its closed loop every 1 ms and does not divide by time: each
 # loop it adds kI x error to the I term and uses kD x (change in error since
 # the last loop). So per-second gains are converted like this:
@@ -94,6 +99,7 @@ def turningConfig(
     gains: TunedGains = None,
     encoderReversed: bool = False,
     fastSignals: bool = False,
+    currentLimitA: int = kSteeringCurrentLimitA,
 ) -> SparkMaxConfig:
     """SPARK MAX config for an EasySwerve turning motor (NEO / NEO 2.0) with a
     Through Bore Encoder for steering (on the roboRIO or the SPARK data port,
@@ -102,13 +108,14 @@ def turningConfig(
     :param gains: tuned gains (from autotune); None uses REV's defaults
     :param encoderReversed: encoder on the SPARK counts backwards (encoder_reversed)
     :param fastSignals: send the angle every 5 ms (Ziegler-Nichols tuning)
+    :param currentLimitA: SPARK smart current limit, amps (Ziegler-Nichols tuning raises it)
     """
     gains = gains if gains is not None else TunedGains()
     config = SparkMaxConfig()
     periodMs = 5 if fastSignals else 20
 
     config.setIdleMode(SparkBaseConfig.IdleMode.kBrake)
-    config.smartCurrentLimit(20)  # 70 for SparkFlex
+    config.smartCurrentLimit(int(currentLimitA))  # 20 A normally; 70 for SparkFlex
     config.inverted(inverted)
     config.voltageCompensation(kNominalVoltage)
 

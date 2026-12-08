@@ -1,26 +1,36 @@
 # EasySwerve Python Template - Reference and Guide
 
-> **Coach reference.** This guide was written before the project was simplified, so some file names below are old. Where things are now:
->
-> | Old name in this guide | Now |
-> |---|---|
-> | constants.py: CAN IDs, DIO ports, motor mounting, sizes, encoder location and version, gyro, steering zero backup (kSteeringEncoderOffsetsRad, now STEERING_ZEROS_DEG in degrees) | robot_settings.py |
-> | constants.py: everything else | easyswerve/drivetrain/constants.py |
-> | configs.py, subsystems/ | easyswerve/drivetrain/ |
-> | tuning/ | easyswerve/tuning/ |
-> | physics.py settings (SIM_...) | easyswerve/sim/physics.py |
-> | easyswerve_pathplanner, EasySwervePathPlanner | easyswerve/autos/ (robotcontainer.py uses Autos) |
-> | easyswerve_vision, its config.py cameras and VISION_ENABLED | easyswerve/vision/; cameras and VISION_ENABLED are in robot_settings.py |
-> | self.drivetrain, DriveSubsystem() | self.drivetrain, Drivetrain() |
-> | robotcontainer.py, RobotContainer | robot.py (built in robotInit; no separate container) |
-> | examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 36 small examples (examples/README.md) |
->
-> Autotune and calibration buttons are created by Drivetrain() automatically.
->
-> Setup and calibration on the robot now go step by step through examples/00_00 to 00_11. New since this guide was written: the position and heading PID (posP/posI/posD and headP/headI/headD in the gains file) used by driveDistance, turnTo, heading hold, driveTo and PathPlanner, tuned on the floor by 00_11 (easyswerve/tuning/positiontune.py: a model with the SIMC rules and Ziegler-Nichols, both checked on real moves); encoder_reversed per module in robot_settings.py (00_03 finds it), Ziegler-Nichols steering tuning with P, I and D (00_07, easyswerve/tuning/zieglernichols.py; steerI, steerD and steerIZoneDeg in the gains file), and a practice robot with wiring mistakes in the simulator (SIM_PRACTICE_MISTAKES in easyswerve/sim/physics.py).
->
-> Heading hold (on by default, HEADING_HOLD in robot_settings.py; example 36): while drive() is called with turn = 0 and the robot is moving, the gyro keeps the heading where it was when turning stopped (the tuned heading PID headP/headI/headD from 00_11, limited to kHeadingHoldMaxDegPerS in constants.py). drivetrain.headingHold switches it at run time. PathPlanner paths are not affected (they use driveRobotRelative and control heading themselves). Each module's drive speed is also scaled by the cosine of its steering error while it turns (WPILib's recommendation).
+## Read this first
 
+**What this is:** the whole drivetrain: how it is wired, how it is calibrated, what each function does, the simulator and the autotune.
+
+**Who it is for:** Coaches and older students who want the details. Students doing the examples do not need to read it: each example's README is self-contained.
+
+**What you need before reading:**
+
+- A laptop with Windows, VS Code, Python and RobotPy installed (the root README.md, "What to install first").
+- The words in the root README.md section "Words you will see". Everything is explained there; you do not need to know them already.
+- You do not need to have done any examples first. The examples are separate from this guide.
+
+**Where things are now.** Some file names in the older text below are from before the project was simplified. Use this table to translate them.
+
+| Old name in this guide | Now |
+|---|---|
+| constants.py: CAN IDs, DIO ports, motor mounting, sizes, encoder location and version, gyro, steering zero backup (kSteeringEncoderOffsetsRad, now STEERING_ZEROS_DEG in degrees) | robot_settings.py |
+| constants.py: everything else | easyswerve/drivetrain/constants.py |
+| configs.py, subsystems/ | easyswerve/drivetrain/ |
+| tuning/ | easyswerve/tuning/ |
+| physics.py settings (SIM_...) | easyswerve/sim/physics.py |
+| easyswerve_pathplanner, EasySwervePathPlanner | easyswerve/autos/ (robotcontainer.py uses Autos) |
+| easyswerve_vision, its config.py cameras and VISION_ENABLED | easyswerve/vision/; cameras and VISION_ENABLED are in robot_settings.py |
+| self.drivetrain, DriveSubsystem() | self.drivetrain, Drivetrain() |
+| robotcontainer.py, RobotContainer | robot.py (built in robotInit; no separate container) |
+| examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 46 small examples (examples/README.md) |
+
+Autotune and calibration buttons are created by Drivetrain() automatically.
+
+Setup and calibration on the robot now go step by step through examples/00_00 to 00_11. New since this guide was written: the position and heading PID (posP/posI/posD and headP/headI/headD in the gains file) used by driveDistance, turnTo, heading hold, driveTo and PathPlanner, tuned on the floor by 00_11 (easyswerve/tuning/positiontune.py: a model with the SIMC rules and Ziegler-Nichols, both checked on real moves); encoder_reversed per module in robot_settings.py (00_03 finds it), Ziegler-Nichols steering tuning with P, I and D (00_07, easyswerve/tuning/zieglernichols.py; steerI, steerD and steerIZoneDeg in the gains file), and a practice robot with wiring mistakes in the simulator (SIM_PRACTICE_MISTAKES in easyswerve/sim/physics.py).
+Heading hold (on by default, HEADING_HOLD in robot_settings.py; example 36): while drive() is called with turn = 0 and the robot is moving, the gyro keeps the heading where it was when turning stopped (the tuned heading PID headP/headI/headD from 00_11, limited to kHeadingHoldMaxDegPerS in constants.py). drivetrain.headingHold switches it at run time. PathPlanner paths are not affected (they use driveRobotRelative and control heading themselves). Each module's drive speed is also scaled by the cosine of its steering error while it turns (WPILib's recommendation).
 
 RobotPy 2026 port of REV's EasySwerve-Java-Template v2026.0.
 

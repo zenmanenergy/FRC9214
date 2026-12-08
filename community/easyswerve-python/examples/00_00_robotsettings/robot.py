@@ -62,6 +62,8 @@ class MyRobot(wpilib.TimedRobot):                                    # our robot
         cans = {}                                                    # CAN ID -> motors using it
         dios = {}                                                    # DIO port -> encoders using it
 
+        usesRio = str(S.STEERING_ENCODERS).lower() == "rio"          # "spark" encoders ignore the DIO numbers
+
         print("==== Your code is on the robot! ====")                # proof that the deploy worked
         print("This is what robot_settings.py says:")
 
@@ -70,7 +72,8 @@ class MyRobot(wpilib.TimedRobot):                                    # our robot
             print(words.upper() + " module:")                        # e.g. "FRONT LEFT module:"
             print("  drive motor CAN ID:", m.drive_can)              # SPARK MAX that spins the wheel
             print("  steering motor CAN ID:", m.turn_can)            # SPARK MAX that turns the wheel
-            print("  encoder DIO port:", m.encoder_dio)              # where its steering encoder plugs in
+            if usesRio:                                              # DIO numbers only matter for "rio"
+                print("  encoder DIO port:", m.encoder_dio)          # where its steering encoder plugs in
             print("  drive motor under:", m.drive_motor_bottom)      # under the plate? True or False
             print("  steer motor under:", m.turn_motor_bottom)       # under the plate? True or False
 
@@ -78,7 +81,8 @@ class MyRobot(wpilib.TimedRobot):                                    # our robot
             steer = words + " steering"                              # and for its steering motor
             cans.setdefault(m.drive_can, []).append(drive)           # note who uses this CAN ID
             cans.setdefault(m.turn_can, []).append(steer)            # same for the steering motor
-            dios.setdefault(m.encoder_dio, []).append(words)         # note who uses this DIO port
+            if usesRio:
+                dios.setdefault(m.encoder_dio, []).append(words)     # note who uses this DIO port
 
             ids = (m.drive_can, m.turn_can)                          # this module's two CAN IDs
             if ids == EXAMPLE_CAN_IDS[name]:                         # still the example numbers?
@@ -89,7 +93,7 @@ class MyRobot(wpilib.TimedRobot):                                    # our robot
                     msg = ": CAN IDs must be 1 to 62."
                     notes.append(name + msg)
             dio = m.encoder_dio                                      # this module's DIO port
-            if dio < 0 or dio > 9:                                   # the roboRIO's DIO ports are 0 to 9
+            if usesRio and (dio < 0 or dio > 9):                     # the roboRIO's DIO ports are 0 to 9
                 notes.append(name + ": DIO must be 0 to 9.")
 
         for can, users in cans.items():                              # every CAN ID used, and who uses it

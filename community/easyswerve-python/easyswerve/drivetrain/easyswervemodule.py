@@ -75,6 +75,7 @@ class EasySwerveModule:
         self.turningInverted = not turningMotorOnBottom
         self.encoderReversed = steeringEncoderReversed
         self.fastSteeringSignals = False
+        self.steeringCurrentLimitA = configs.kSteeringCurrentLimitA
 
         # While autotune runs a motor open-loop these hold the commanded
         # volts; None means normal closed-loop control.
@@ -264,13 +265,24 @@ class EasySwerveModule:
 
     def _turningConfig(self, gains: TunedGains):
         return configs.turningConfig(
-            self.turningInverted, gains, self.encoderReversed, self.fastSteeringSignals
+            self.turningInverted, gains, self.encoderReversed, self.fastSteeringSignals,
+            self.steeringCurrentLimitA,
         )
 
     def setFastSteeringSignals(self, fast: bool) -> None:
         """Send the steering angle to the roboRIO every 5 ms instead of 20 ms
         (Ziegler-Nichols tuning only: it adds CAN traffic)."""
         self.fastSteeringSignals = fast
+        self._configure("steer", self.turningSpark, self._turningConfig(self.gains))
+
+    def setSteeringTestMode(self, on: bool, currentLimitA: float = 40) -> None:
+        """Ziegler-Nichols tuning only. On: send the steering angle every 5 ms
+        AND let the steering motor draw up to currentLimitA amps (normally 20).
+        At 20 A the SPARK cuts the power so hard during a big P step that the
+        wheel never swings freely and the test finds no Ku. Off: both back to
+        normal. One config is sent to the SPARK."""
+        self.fastSteeringSignals = on
+        self.steeringCurrentLimitA = currentLimitA if on else configs.kSteeringCurrentLimitA
         self._configure("steer", self.turningSpark, self._turningConfig(self.gains))
 
     # ---- simple helpers for the setup examples (00_...) ---------------------------

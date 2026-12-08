@@ -399,7 +399,10 @@ class DriveSubsystem(Subsystem):
         # to WPILib's counterclockwise-positive convention. Do not use
         # getAngle() or getYaw() directly here: they are clockwise-positive and
         # would make field-relative driving and odometry turn the wrong way.
-        return self.gyro.getRotation2d()
+        rotation = self.gyro.getRotation2d()
+        if DriveConstants.kGyroReversed:  # gyro mounted upside down: flip the direction
+            return -rotation
+        return rotation
 
     def _modulePositions(self):
         return (

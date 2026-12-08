@@ -333,11 +333,12 @@ class PositionTune(commands2.Command):
                     f"-> P={pid[0]:.3f} I={pid[1]:.3f} D={pid[2]:.4f}"
                 )
                 return pid
-            if p * 1.25 > axis.maxP:
+            if p * 1.5 > axis.maxP:
                 self.tuner.report(f"  {axis.name} Ziegler-Nichols: never kept rocking, "
                                   f"even at P={p:.0f}; using the model only")
                 return None
-            p *= 1.25
+            # No clear swing yet: grow faster. A small step in P changes nothing.
+            p *= 1.25 if decay is not None else 1.5
 
     @staticmethod
     def _better(axis: _Axis, a, b) -> bool:

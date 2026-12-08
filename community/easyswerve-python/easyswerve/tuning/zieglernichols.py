@@ -18,6 +18,13 @@ records the 5 ms readings instead.
 
 Run it with the wheels on the floor, so the steering feels the same load it
 will in a match. The robot doesn't drive; the wheels only wiggle.
+
+While the test runs, the steering motors are allowed 40 A instead of 20 A. At
+20 A the SPARK cuts the power as soon as P is big enough to matter (a 2 degree
+step at P = 12 already asks for full power, and full power is far more than
+20 A), so the wheel is power-limited, not P-limited, and never swings freely:
+the test then reports "never kept oscillating" even though the real Ku is
+modest. Each module goes back to its normal limit when the test ends.
 """
 
 import dataclasses
@@ -28,6 +35,9 @@ import commands2
 import wpilib
 
 TAU = 2 * math.pi
+
+TEST_CURRENT_LIMIT_A = 40  # steering current limit while the test runs (normally 20)
+MAX_P = 150.0  # stop raising P here (duty cycle per radian). Ku is ~10-50 on a typical module.
 
 
 @dataclasses.dataclass
@@ -71,9 +81,16 @@ def _swings(times, errors, minSwingRad):
             best, bestT = 0.0, times[i]
         if abs(e) > best:
             best, bestT = abs(e), times[i]
-    # ignore swings smaller than the sensor can really see
-    keep = [(p, t) for p, t in zip(peaks, peakTimes) if p >= minSwingRad]
-    return [p for p, _ in keep], [t for _, t in keep]
+    # Stop at the first swing smaller than the sensor can really see. (Dropping
+    # small swings from the middle instead would leave gaps, and the period
+    # worked out from the first and last peak would be wrong.)
+    keepP, keepT = [], []
+    for pk, t in zip(peaks, peakTimes):
+        if pk < minSwingRad:
+            break
+        keepP.append(pk)
+        keepT.append(t)
+    return keepP, keepT
 
 
 def analyzeStep(times, readings, target, minSwingDeg=0.3) -> Trial:
@@ -82,11 +99,38 @@ def analyzeStep(times, readings, target, minSwingDeg=0.3) -> Trial:
     peaks, peakTimes = _swings(times, errors, math.radians(minSwingDeg))
     if len(peaks) < 3:
         return Trial(p=0.0, decay=None, swingDeg=math.degrees(peaks[0]) if peaks else 0.0, periodS=None)
-    n = len(peaks) - 1
-    decay = (peaks[-1] / peaks[0]) ** (1.0 / n)
+    # The first overshoot depends on the size of the step, not on the loop. A
+    # wheel that settles into a steady swing after a big first overshoot would
+    # look like it is "dying out" if the first peak were included, so judge
+    # the decay from the swings after it when there are enough of them.
+    first = 1 if len(peaks) >= 4 else 0
+    use, useT = peaks[first:], peakTimes[first:]
+    n = len(use) - 1
+    decay = (use[-1] / use[0]) ** (1.0 / n)
     # a whole period = two half swings
-    period = 2.0 * (peakTimes[-1] - peakTimes[0]) / n
+    period = 2.0 * (useT[-1] - useT[0]) / n
     return Trial(p=0.0, decay=decay, swingDeg=math.degrees(peaks[0]), periodS=period)
+
+
+def growthFor(decay: typing.Optional[float], growth: float) -> float:
+    """How much to raise P after a trial: bigger steps while the wheel is
+    still settling at once (nothing to measure yet), small ones near the edge."""
+    if decay is None or decay < 0.5:
+        return growth * growth
+    return growth
+
+
+def describeTrials(result: "ModuleResult", last: int = 0) -> typing.List[str]:
+    """One line per trial (only the last few if last > 0), for the console:
+    what each P did. Makes it easy to see why a module gave no Ku."""
+    lines = []
+    for t in (result.trials[-last:] if last > 0 else result.trials):
+        if t.decay is None:
+            what = f"settled with {t.swingDeg:.1f} deg first overshoot, no ringing to measure"
+        else:
+            what = f"ringing: decay {t.decay:.2f} per half swing, period {1000 * t.periodS:.0f} ms"
+        lines.append(f"    P = {t.p:6.1f}: {what}")
+    return lines
 
 
 class ZieglerNicholsTest(commands2.Command):
@@ -99,10 +143,11 @@ class ZieglerNicholsTest(commands2.Command):
         onDone: typing.Callable[[typing.List[ModuleResult]], None] = lambda r: None,
         startP: typing.Optional[float] = None,
         growth: float = 1.25,
-        maxP: float = 60.0,
+        maxP: float = MAX_P,
         stepDeg: float = 10.0,
         settleS: float = 0.3,
         recordS: float = 0.6,
+        currentLimitA: float = TEST_CURRENT_LIMIT_A,
     ) -> None:
         super().__init__()
         self.drive = drivetrain
@@ -113,6 +158,7 @@ class ZieglerNicholsTest(commands2.Command):
         self.step = math.radians(stepDeg)
         self.settleS = settleS
         self.recordS = recordS
+        self.currentLimitA = currentLimitA
         self.maxDutyInStep = 0.4  # at most 40 % power at the start of a step
         self.results: typing.List[ModuleResult] = []
         self.addRequirements(drivetrain)
@@ -159,8 +205,9 @@ class ZieglerNicholsTest(commands2.Command):
         self.results = [ModuleResult(name) for name, _ in self.drive.modules]
         self.direction = 1.0
         self.aborted = ""
+        print(f"Steering current limit raised to {self.currentLimitA:.0f} A for this test.")
         for _, m in self.drive.modules:
-            m.setFastSteeringSignals(True)
+            m.setSteeringTestMode(True, self.currentLimitA)
             m.setDrivingVoltage(0.0)
         self._startTrial()
 
@@ -233,12 +280,13 @@ class ZieglerNicholsTest(commands2.Command):
             trial = analyzeStep(times, readings, m.znTarget)
             trial.p = self.p[r.name]
             r.trials.append(trial)
+            p = self.p[r.name]
             if trial.decay is not None and trial.decay >= 1.0:
                 r.ku, r.tu = self._ultimate(r)
-            elif self.p[r.name] * self.growth > self.maxP:
-                r.problem = f"never kept oscillating, even at P = {self.p[r.name]:.1f}"
+            elif p >= self.maxP * 0.999:
+                r.problem = f"never kept oscillating, even at P = {p:.1f}"
             else:
-                self.p[r.name] *= self.growth
+                self.p[r.name] = min(self.maxP, p * growthFor(trial.decay, self.growth))
         if self._active():
             self._startTrial()
 
@@ -248,12 +296,14 @@ class ZieglerNicholsTest(commands2.Command):
         the last two trials (log scale), and the period there."""
         last = r.trials[-1]
         prev = r.trials[-2] if len(r.trials) >= 2 else None
-        ku = last.p
+        ku, tu = last.p, last.periodS
         if prev is not None and prev.decay is not None and prev.decay < 1.0 < last.decay:
             a, b = math.log(prev.decay), math.log(last.decay)
             f = (0.0 - a) / (b - a)
             ku = math.exp(math.log(prev.p) + f * (math.log(last.p) - math.log(prev.p)))
-        return ku, last.periodS
+            if prev.periodS is not None and last.periodS is not None:
+                tu = prev.periodS + f * (last.periodS - prev.periodS)
+        return ku, tu
 
     def isFinished(self) -> bool:
         return bool(self.aborted) or not self._active()
@@ -261,8 +311,9 @@ class ZieglerNicholsTest(commands2.Command):
     def end(self, interrupted: bool) -> None:
         for _, m in self.drive.modules:
             m.fineLog = None
-            m.setFastSteeringSignals(False)
         self.drive.applyGains(self.startGains)  # back to the gains it started with
+        for _, m in self.drive.modules:
+            m.setSteeringTestMode(False)  # normal current limit and signal rate again
         for (_, m), r in zip(self.drive.modules, self.results):
             m._steerTo(self._read(m) % TAU)
             if r.ku is None and not r.problem:

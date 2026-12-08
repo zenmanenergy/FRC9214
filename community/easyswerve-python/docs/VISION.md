@@ -1,24 +1,35 @@
 # EasySwerve Vision (PhotonVision add-on)
 
-> **Coach reference.** This guide was written before the project was simplified, so some file names below are old. Where things are now:
->
-> | Old name in this guide | Now |
-> |---|---|
-> | constants.py: CAN IDs, DIO ports, motor mounting, sizes, encoder location and version, gyro, steering zero backup (kSteeringEncoderOffsetsRad, now STEERING_ZEROS_DEG in degrees) | robot_settings.py |
-> | constants.py: everything else | easyswerve/drivetrain/constants.py |
-> | configs.py, subsystems/ | easyswerve/drivetrain/ |
-> | tuning/ | easyswerve/tuning/ |
-> | physics.py settings (SIM_...) | easyswerve/sim/physics.py |
-> | easyswerve_pathplanner, EasySwervePathPlanner | easyswerve/autos/ (robotcontainer.py uses Autos) |
-> | easyswerve_vision, its config.py cameras and VISION_ENABLED | easyswerve/vision/; cameras and VISION_ENABLED are in robot_settings.py |
-> | self.drivetrain, DriveSubsystem() | self.drivetrain, Drivetrain() |
-> | robotcontainer.py, RobotContainer | robot.py (built in robotInit; no separate container) |
-> | examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 36 small examples (examples/README.md) |
->
-> Autotune and calibration buttons are created by Drivetrain() automatically.
->
-> robot_settings.py starts with two placeholder cameras, front and back (yaw 180). Examples 32 to 35 use them: what each camera sees, wheels-only vs. camera-corrected position, aiming at a tag, and driving to a tag.
+## Read this first
 
+**What this is:** setting up PhotonVision on the Orange Pi and using the cameras for aiming and for the robot's position.
+
+**Who it is for:** Anyone setting up cameras. Do this guide first (sections 2 to 5), then try examples 32 to 35 and 37 to 46.
+
+**What you need before reading:**
+
+- A laptop with Windows, VS Code, Python and RobotPy installed (the root README.md, "What to install first").
+- The words in the root README.md section "Words you will see". Everything is explained there; you do not need to know them already.
+- You do not need to have done any examples first. The examples are separate from this guide.
+
+**Where things are now.** Some file names in the older text below are from before the project was simplified. Use this table to translate them.
+
+| Old name in this guide | Now |
+|---|---|
+| constants.py: CAN IDs, DIO ports, motor mounting, sizes, encoder location and version, gyro, steering zero backup (kSteeringEncoderOffsetsRad, now STEERING_ZEROS_DEG in degrees) | robot_settings.py |
+| constants.py: everything else | easyswerve/drivetrain/constants.py |
+| configs.py, subsystems/ | easyswerve/drivetrain/ |
+| tuning/ | easyswerve/tuning/ |
+| physics.py settings (SIM_...) | easyswerve/sim/physics.py |
+| easyswerve_pathplanner, EasySwervePathPlanner | easyswerve/autos/ (robotcontainer.py uses Autos) |
+| easyswerve_vision, its config.py cameras and VISION_ENABLED | easyswerve/vision/; cameras and VISION_ENABLED are in robot_settings.py |
+| self.drivetrain, DriveSubsystem() | self.drivetrain, Drivetrain() |
+| robotcontainer.py, RobotContainer | robot.py (built in robotInit; no separate container) |
+| examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 46 small examples (examples/README.md) |
+
+Autotune and calibration buttons are created by Drivetrain() automatically.
+
+robot_settings.py starts with two placeholder cameras, front and back (yaw 180). Examples 32 to 35 and 37 to 46 use them: what each camera sees, wheels-only vs. camera-corrected position, aiming at a tag, driving to a tag, measuring tag distance, searching for a tag, setting the position from a tag, camera trust and a dropout alert.
 
 Uses AprilTags seen by PhotonVision cameras (on an Orange Pi) to correct the EasySwerve robot's position on the field.
 

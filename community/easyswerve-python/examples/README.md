@@ -1,16 +1,41 @@
 # Examples
 
-Each folder has a robot.py that shows one idea, and a README.md that explains it: what it does, the code to look at, the key ideas, and things to try. The numbers are the order to try them in; each one builds on the ones before.
+Each folder has a robot.py that shows one idea, and a README.md that explains it. You do not have to do them in order, and you do not have to have done any other example first: every README lists what you need before you start, gives the exact steps for Windows, says what you should see, and ends with code changes to try (with the answers hidden until you click "Explain this in detail", so you and a partner can discuss first).
 
-To try one on the robot:
+What each README contains:
 
-1. Do the setup steps (00_00 to 00_11) first, once, on a new robot.
-2. Copy the example's robot.py over robot.py in the project folder (the one next to robot_settings.py). In VS Code: right-click the example's robot.py, Copy, then right-click the project folder, Paste, and choose Replace.
-3. Connect to the robot and deploy: py -m robotpy deploy
+| Section | What it's for |
+|---|---|
+| What it does | one paragraph |
+| Before you start | what must be done or plugged in, and the equipment (tape measure, tape, stopwatch) |
+| Steps | A: put the code on the robot; B: run it, including what to measure and what to look at |
+| Write down | a table for your measurements: this is your evidence that it worked |
+| What you should see | the expected result, and what to check if you don't see it |
+| The code to look at, Key ideas | how it works |
+| Change the code | 2 or 3 changes to try, with hidden explanations |
+
+## Try an example on the robot
+
+The README of each example has all of this in detail. The short version:
+
+1. Open the project folder (the one with robot_settings.py and robot.py) in VS Code, and open the terminal with Ctrl and the backtick key.
+2. Copy the example over your robot.py (use the example's own folder name):
+
+```
+copy examples\02_driveforward\robot.py robot.py
+```
+
+3. Turn the robot on, connect the laptop to its Wi-Fi (or USB), and deploy:
+
+```
+py -m robotpy deploy
+```
+
 4. Clear space around the robot, have someone ready to disable (Enter disables, space bar is the emergency stop), then enable in the mode the example's README says.
-5. Read the example's README.md while you try it.
 
-To go back to the start: copy examples/01_basic/robot.py over robot.py and deploy.
+To go back to the start: copy examples\01_basic\robot.py over robot.py and deploy.
+
+No robot? Many examples also run in the simulator: copy the example the same way and run py -m robotpy sim. The tape-measure steps need the real robot.
 
 Every example's auto uses gentle speeds and keeps its moves on the practice carpet (CARPET_LENGTH_M and CARPET_WIDTH_M in robot_settings.py; set CARPET_LENGTH_M = None on a big floor). Start the robot in the middle of the carpet, facing the long way, unless the example's README says otherwise.
 
@@ -97,7 +122,7 @@ On a new robot, or after rebuilding a module, go through these before driving. T
 
 ## Vision (PhotonVision on the Orange Pi, two cameras)
 
-First set VISION_ENABLED = True in robot_settings.py (and for the simulator, remove the # before photonlibpy in pyproject.toml, then py -m robotpy sync). Each README explains the rest.
+Each README lists exactly what to set up first (VISION_ENABLED = True in robot_settings.py, the # before photonlibpy in pyproject.toml, py -m robotpy sync, and PhotonVision on the Orange Pi with matching camera names). Do 32 first: it checks the cameras. Then the rest in any order, except that 35 and 45 want the robot's position set by 43.
 
 | # | Folder | What it shows |
 |---|---|---|
@@ -105,6 +130,16 @@ First set VISION_ENABLED = True in robot_settings.py (and for the simulator, rem
 | 33 | [33_visionvsodometry](33_visionvsodometry/README.md) | wheels-only position vs. camera-corrected position |
 | 34 | [34_aimattag](34_aimattag/README.md) | hold A: turn to face an AprilTag |
 | 35 | [35_drivetotag](35_drivetotag/README.md) | hold A: drive to a spot 1 m in front of a tag |
+| 37 | [37_tagdistance](37_tagdistance/README.md) | how far away is the tag? (measure and compare with a tape) |
+| 38 | [38_aimandrange](38_aimandrange/README.md) | hold A: aim at a tag and keep 1.5 m from it |
+| 39 | [39_seektag](39_seektag/README.md) | hold A: search for a tag, then aim |
+| 40 | [40_tagrumble](40_tagrumble/README.md) | the controller rumbles when the tag is centered |
+| 41 | [41_visiondashboard](41_visiondashboard/README.md) | show what the cameras see on the dashboard |
+| 42 | [42_choosecamera](42_choosecamera/README.md) | aim with the front or the back camera |
+| 43 | [43_setposehere](43_setposehere/README.md) | tell the robot where it is, using a tag |
+| 44 | [44_trustlevels](44_trustlevels/README.md) | how much does the robot trust the cameras? |
+| 45 | [45_scanthendrive](45_scanthendrive/README.md) | an auto: search, aim, drive to the tag |
+| 46 | [46_cameraalert](46_cameraalert/README.md) | the controller rumbles when a camera drops out |
 
 ## Driving straight
 
