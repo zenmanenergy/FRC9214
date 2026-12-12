@@ -58,6 +58,7 @@ class MyRobot(commands2.TimedCommandRobot):                                  # o
         self.startTime = wpilib.Timer.getFPGATimestamp()
         self.lastOff = {}                                                    # module -> last time (s) it was NOT close
         self.distance = {}                                                   # module -> how far it had to turn (degrees)
+        self.history = {}                                                    # module -> list of (time, error) while steering
         for name, module in self.drivetrain.modules:                         # repeat for each of the 4 modules
             now = module.angleRelativeToRobotDeg()                           # where it points now
             self.distance[name] = abs(angleError(degrees, now))              # how far it has to go
@@ -69,6 +70,7 @@ class MyRobot(commands2.TimedCommandRobot):                                  # o
             module.pointAt(degrees)                                          # keep steering there
             actual = module.angleRelativeToRobotDeg()                        # where it points now
             error = angleError(degrees, actual)                              # how far off it is
+            self.history.setdefault(name, []).append((now, error))           # keep it, to look for chatter at the end
             if abs(error) > CLOSE_DEG:                                       # not close yet?
                 self.lastOff[name] = now - self.startTime                    # remember when
 
@@ -80,15 +82,20 @@ class MyRobot(commands2.TimedCommandRobot):                                  # o
             if abs(angleError(degrees, actual)) <= CLOSE_DEG:                # close now?
                 self.arrived[name] = self.lastOff.get(name, 0.0) + 0.02      # settled after it was last off
         problems = 0                                                         # count the wheels that didn't make it
+        chattering = []                                                      # wheels that jitter at the end
         for name, module in self.drivetrain.modules:                         # repeat for each of the 4 modules
             actual = module.angleRelativeToRobotDeg()
             error = angleError(degrees, actual)                              # how far off it ended up
             took = self.arrived.get(name)                                    # when it settled (None = never)
-            line = f"  {name}: off by {error:+5.1f} deg, "                   # start the line of text...
+            line = f"  {name}: points at {actual:+6.1f} deg, off by {error:+5.1f}, "  # start the line of text...
             if took is not None:                                             # ...and finish it
                 line += f"settled in {took:.2f} s"                           # += adds to the end
             else:                                                            # otherwise:
                 line += "NEVER got there"
+            reversals, width = self.chatter(name)                            # is it jittering at the end?
+            if reversals >= 4:                                               # 4 or more direction changes in 0.5 s
+                line += f"  CHATTER: {reversals} reversals, {width:.1f} deg wide"
+                chattering.append(name)
             print(line)
             if took is None or abs(error) > CLOSE_DEG:                       # didn't make it?
                 problems += 1                                                # count it
@@ -98,17 +105,38 @@ class MyRobot(commands2.TimedCommandRobot):                                  # o
             if t > 0:
                 speeds[n] = self.distance[n] / t                             # distance / time = speed
         bigMove = len(speeds) == 4 and min(self.distance.values()) > 30      # fair to compare?
+        if chattering:                                                       # any wheel jittering?
+            print("  CHATTER on " + ", ".join(chattering) + ": the wheel never rests.")
+            print("  Check the gains line printed at startup: steer kS above 0")
+            print("  means the friction push is on. See the README.")
         if problems:                                                         # any wheel off?
-            print("  PROBLEM: go back to 00_03_steeronebyone")
-            print("  (directions) and 00_04_zerosteering (zeros).")
+            print("  PROBLEM: a wheel is more than 2 deg off.")
+            print("  Pointing the wrong way entirely: 00_03_steeronebyone.")
+            print("  Same error at 0, 90 and 180: zero it again (00_04).")
+            print("  Different every press: loose belt or play in the module.")
+            print("  See 'If one wheel is a little off' in the README.")
         elif bigMove and max(speeds.values()) > 2 * min(speeds.values()):    # one 2x slower?
             slow = min(speeds, key=speeds.get)                               # the slowest wheel
             print(f"  All got there, but {slow} steers much slower:")
             print("  it may be binding or have a loose belt.")
-        else:                                                                # all good
+        elif not chattering:                                                 # all good
             print("  All four together. LOOK: parallel, pointing that way?")
             print("  If one points exactly backwards, it was zeroed")
             print("  with its bevel gear on the wrong side.")
+
+    def chatter(self, name: str):                                            # how much a wheel jittered in the last 0.5 s
+        samples = [e for t, e in self.history.get(name, []) if t >= self.history[name][-1][0] - 0.5]
+        reversals = 0                                                        # how many times the error changed direction
+        lastStep = 0.0                                                       # the last real change in the error
+        for a, b in zip(samples, samples[1:]):                               # compare each sample with the next
+            step = b - a
+            if abs(step) < 0.2:                                              # ignore changes smaller than 0.2 deg
+                continue
+            if lastStep and (step > 0) != (lastStep > 0):                    # went the other way?
+                reversals += 1                                               # count it
+            lastStep = step
+        width = max(samples) - min(samples) if samples else 0.0              # how far it moved, in degrees
+        return reversals, width
 
     def makeAuto(self):                                                      # builds what autonomous will do
         return commands2.SequentialCommandGroup(                             # every direction in turn:

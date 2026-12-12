@@ -69,7 +69,10 @@ class ModuleConstants:
     # Steering friction feedforward: when the wheel is more than this far from
     # its target, a small push (sized by autotune from measured friction) is
     # added in the direction of the error. Inside it, P alone holds position.
-    kSteerFrictionDeadbandDeg = 0.25
+    # Keep this above about 2 counts of the NEO's built-in sensor (one count is 0.43
+    # degrees at the wheel). Below that, the measured error flips sign every loop,
+    # the push flips direction with it, and the wheel chatters and never settles.
+    kSteerFrictionDeadbandDeg = 0.9
 
     # Calculations required for driving motor conversion factors and feed forward
     kDrivingMotorFreeSpeedRps = NeoMotorConstants.kFreeSpeedRpm / 60

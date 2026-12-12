@@ -86,6 +86,7 @@ The console prints Ku and Tu for all four modules, then a line starting Rule "no
 
 If it does not:
 
+- Deploy stops with ERROR: Your robot tests failed, aborting upload. Upload anyways? [y/n]: the test run before the upload found a bug. Read the FAILED lines. A line that says no attribute iZone was a real bug in older copies of the code (the fix is the name IZone in easyswerve/drivetrain/configs.py); update your files. You can type y to upload anyway, but the robot would crash the first time the new gains are applied.
 - A module says "never kept oscillating": read the "last tries" lines it prints. If decay climbs toward 1.00 but P ran out, raise the maximum P (maxP in ZieglerNicholsTest). If there is no ringing at all, even at high P, the steering motor is current-limited: try ZieglerNicholsTest with currentLimitA=60, charge the battery, and check the module for binding.
 - Only one module has no result: check that module for binding or a loose encoder or motor.
 - The robot code disconnects or the Driver Station shows a brownout: the battery is too low or the wiring has a poor connection. Charge the battery and check the main power connections.
@@ -127,9 +128,10 @@ self.addPeriodic(self.sampleSteering, 0.005)                          # also run
 
 ## If a module says "never kept oscillating"
 
-The console prints the last few tries of every module that gave no result: P, whether the wheel rang, and how fast the ringing died out (decay: 1.00 would be Ku). Read them:
+The console prints the last few tries of every module that gave no result: P, whether the wheel rang, and how fast the ringing died out (decay: 1.00 means the swings stay the same size. A module counts as swinging once the decay reaches 0.90, because a wheel that is already pushing as hard as the motor allows cannot swing bigger, so the decay may creep up toward 1.00 and never reach it). Read them:
 
-- **Decay climbing toward 1 but P ran out**: Ku is above the highest P tried (MAX_P in zieglernichols.py, 150). Raise maxP in ZieglerNicholsTest.
+- **Decay climbing toward 0.9 but P ran out**: Ku is above the highest P tried (MAX_P in zieglernichols.py, 150). Raise maxP in ZieglerNicholsTest.
+- **Decay hovering around 0.7 to 0.9 and never getting there**: the module is close but the swings are noisy. Use the best P in the list as a rough Ku, or run the test again with the battery fully charged.
 - **Decay stuck low, or no ringing at all, even at high P**: the steering motor is power-limited, not P-limited. The test already raises the limit to 40 A; try ZieglerNicholsTest(dt, onDone=..., currentLimitA=60). Charge the battery first, and look for binding or a stiff wheel (friction hides the swing).
 - **Only one module has no result**: check that module for binding or a loose encoder or motor.
 

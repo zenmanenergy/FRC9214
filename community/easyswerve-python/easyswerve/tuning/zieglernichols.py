@@ -37,6 +37,13 @@ import wpilib
 TAU = 2 * math.pi
 
 TEST_CURRENT_LIMIT_A = 40  # steering current limit while the test runs (normally 20)
+# A wheel that is pushing as hard as the motor and the current limit allow cannot swing
+# BIGGER with more P: its swings just stop shrinking, so the decay climbs toward 1.0 but
+# may never reach it (real wheels showed 0.93 to 0.99 at every P from 85 to 150). So a
+# trial counts as "keeps swinging" once each half swing is at least this fraction of the
+# one before. Ku is the P where the decay crosses this line, which is a little below the
+# true Ku, so the gains it leads to are a little gentler. Safe side.
+SUSTAINED_DECAY = 0.9
 MAX_P = 150.0  # stop raising P here (duty cycle per radian). Ku is ~10-50 on a typical module.
 
 
@@ -281,7 +288,7 @@ class ZieglerNicholsTest(commands2.Command):
             trial.p = self.p[r.name]
             r.trials.append(trial)
             p = self.p[r.name]
-            if trial.decay is not None and trial.decay >= 1.0:
+            if trial.decay is not None and trial.decay >= SUSTAINED_DECAY:
                 r.ku, r.tu = self._ultimate(r)
             elif p >= self.maxP * 0.999:
                 r.problem = f"never kept oscillating, even at P = {p:.1f}"
@@ -292,14 +299,15 @@ class ZieglerNicholsTest(commands2.Command):
 
     @staticmethod
     def _ultimate(r: ModuleResult):
-        """Ku where the swings stop shrinking (decay = 1), interpolated between
-        the last two trials (log scale), and the period there."""
+        """Ku where the swings stop shrinking (decay reaches SUSTAINED_DECAY),
+        interpolated between the last two trials (log scale), and the period there."""
         last = r.trials[-1]
         prev = r.trials[-2] if len(r.trials) >= 2 else None
         ku, tu = last.p, last.periodS
-        if prev is not None and prev.decay is not None and prev.decay < 1.0 < last.decay:
+        line = SUSTAINED_DECAY
+        if prev is not None and prev.decay is not None and prev.decay < line <= last.decay:
             a, b = math.log(prev.decay), math.log(last.decay)
-            f = (0.0 - a) / (b - a)
+            f = (math.log(line) - a) / (b - a)
             ku = math.exp(math.log(prev.p) + f * (math.log(last.p) - math.log(prev.p)))
             if prev.periodS is not None and last.periodS is not None:
                 tu = prev.periodS + f * (last.periodS - prev.periodS)

@@ -153,7 +153,7 @@ def turningConfig(
         gains.steerD / kSparkLoopSeconds,
     )
     if gains.steerI and gains.steerIZoneDeg > 0:
-        config.closedLoop.iZone(math.radians(gains.steerIZoneDeg))
+        config.closedLoop.IZone(math.radians(gains.steerIZoneDeg))
     config.closedLoop.outputRange(-1, 1)
     # Enable PID wrap around for the turning motor. This lets the PID controller
     # go through 0 to reach the setpoint, i.e. going from 350 degrees to 10
