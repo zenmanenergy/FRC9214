@@ -4,7 +4,7 @@
 
 **What this is:** setting up PhotonVision on the Orange Pi and using the cameras for aiming and for the robot's position.
 
-**Who it is for:** Anyone setting up cameras. Do this guide first (sections 2 to 5), then try examples 32 to 35 and 37 to 46.
+**Who it is for:** Anyone setting up cameras. First follow orangepi/README.md (the step-by-step Orange Pi setup), then example 47 (checks the connection), then this guide (sections 2 to 5), then try examples 32 to 35 and 37 to 46.
 
 **What you need before reading:**
 
@@ -25,7 +25,7 @@
 | easyswerve_vision, its config.py cameras and VISION_ENABLED | easyswerve/vision/; cameras and VISION_ENABLED are in robot_settings.py |
 | self.drivetrain, DriveSubsystem() | self.drivetrain, Drivetrain() |
 | robotcontainer.py, RobotContainer | robot.py (built in robotInit; no separate container) |
-| examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 46 small examples (examples/README.md) |
+| examples/robotcontainer.py, examples/deploy/pathplanner/ | examples/<name>/robot.py: 12 setup steps (00_00 to 00_11) and 47 small examples (examples/README.md) |
 
 Autotune and calibration buttons are created by Drivetrain() automatically.
 
@@ -118,6 +118,8 @@ Needs the EasySwerve drivetrain template from 2026-10-24 or later (the one with 
 ---
 
 ## 3. Setting up PhotonVision on the Orange Pi
+
+A fuller step-by-step version with a checklist is in orangepi/README.md. The short version:
 
 1. Flash the PhotonVision image for your Orange Pi model (from PhotonVision's releases page) onto a microSD card, following PhotonVision's install guide for coprocessors.
 2. Connect the Pi to the robot radio with Ethernet and power it from a regulated supply (not straight from the PDH).

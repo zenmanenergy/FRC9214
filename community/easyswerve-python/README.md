@@ -195,8 +195,9 @@ Safety, every time the robot is enabled: clear 3 m around it, and keep someone a
 
 | Where | What |
 |---|---|
-| examples/ | 12 setup steps (00_00 to 00_11), then 46 small examples, one robot.py each: autos, buttons, dashboard, mechanisms, cameras, heading hold (list in examples/README.md) |
+| examples/ | 12 setup steps (00_00 to 00_11), then 47 small examples, one robot.py each: autos, buttons, dashboard, mechanisms, cameras, heading hold (list in examples/README.md) |
 | docs/DRIVETRAIN.md | full drivetrain guide: wiring, calibration, autotune, simulator (for coaches) |
 | docs/PATHPLANNER.md | full PathPlanner guide |
+| orangepi/ | setting up the Orange Pi (PhotonVision) step by step, with a checklist; then example 47 checks the connection |
 | docs/VISION.md | setting up cameras (PhotonVision on the Orange Pi); then try examples 32 to 35 and 37 to 46 |
 | py -m robotpy test | runs the automated tests |

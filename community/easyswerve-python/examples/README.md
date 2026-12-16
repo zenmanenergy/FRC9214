@@ -140,6 +140,7 @@ Each README lists exactly what to set up first (VISION_ENABLED = True in robot_s
 | 44 | [44_trustlevels](44_trustlevels/README.md) | how much does the robot trust the cameras? |
 | 45 | [45_scanthendrive](45_scanthendrive/README.md) | an auto: search, aim, drive to the tag |
 | 46 | [46_cameraalert](46_cameraalert/README.md) | the controller rumbles when a camera drops out |
+| 47 | [47_piconnection](47_piconnection/README.md) | is the Orange Pi connected, and do the camera names match? (do this before the other vision examples) |
 
 ## Driving straight
 
