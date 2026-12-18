@@ -38,6 +38,11 @@ class MyRobot(commands2.TimedCommandRobot):                                    #
     def testInit(self) -> None:                                                # runs once when enabled in Test: start tuning
         commands2.CommandScheduler.getInstance().cancelAll()                   # stop every command that is running
         print("Drive autotune: forward, then back.")                           # Disable stops it (nothing saved)
+        g = self.drivetrain.gains                                              # the gains the robot is using right now
+        print(f"Steering gains in use: P={g.steerP:.3f} I={g.steerI:.2f} D={g.steerD:.5f}")
+        if g.steerI > 20 or g.steerD > 0.01:                                   # very large I or D: the wheels may buzz or grind
+            print("WARNING: the steering I or D is large. If you hear buzzing or grinding,")
+            print("Disable, press Autotune/Reset to defaults on the dashboard, and read the README.")
         self.tuneCommand = self.drivetrain.autotuner.driveCommand()            # the drive tuning command
         commands2.CommandScheduler.getInstance().schedule(self.tuneCommand)    # start it
 

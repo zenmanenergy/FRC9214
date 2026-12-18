@@ -43,8 +43,9 @@ RULES = {                                                                     # 
     "PID (classic)":  (0.60,  0.50,  0.125),                                  # td: Td = td x Tu
     "some overshoot": (0.33,  0.50,  0.33),                                   # None = that part is not used
     "no overshoot":   (0.20,  0.50,  0.33),
+    "gentle P":       (0.20,  None,  None),                                   # P only, and a small P: quiet and safe (the default)
 }
-RULE = "no overshoot"                                                         # which row to use; try the others!
+RULE = "gentle P"                                                             # which row to use; try the others! (I and D can make the wheels buzz)
 
 I_ZONE_DEG = 3.0                                                              # I only works this close to the target (degrees)
 GOOD_OVERSHOOT_PCT = 25.0                                                     # save new gains only if overshoot is under this
@@ -118,6 +119,9 @@ class MyRobot(commands2.TimedCommandRobot):                                   # 
         i = p / (ti * tu) if ti else 0.0                                      # I = P / Ti   (0 if not used)
         d = p * (td * tu) if td else 0.0                                      # D = P x Td   (0 if not used)
         print(f'Rule "{RULE}": P = {p:.3f}   I = {i:.2f}   D = {d:.5f}')
+        if tu < 0.06 and (i or d):                                            # a very short swing time gives a huge I and a noisy D
+            print(f"  WARNING: Tu is only {tu * 1000:.0f} ms, so this rule gives a very large I or D.")
+            print("  That can make the wheels buzz or grind. If you hear that, use RULE = \"gentle P\".")
 
         self.newGains = dataclasses.replace(                                  # a copy of the gains, with these changed:
             self.drivetrain.gains,

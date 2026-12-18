@@ -86,6 +86,8 @@ If it does not:
 - Nothing happens when you enable: you are not in Test mode. Click Test in the Driver Station, then Enable.
 - One wheel has a very different kV or a low R2: it is slipping, dragging or has a loose coupling. Check it before you trust the result.
 - The robot stopped partway: someone disabled it, or there was a brownout. Nothing was saved: run it again with a charged battery.
+- Grinding sounds while it drives: first read the line Steering gains in use that the code prints. If I is above about 20 or D is above 0.01, the steering is buzzing and the four wheels fight each other, which ruins the drive measurements. Disable, press Autotune/Reset to defaults on the dashboard, restart, and run again.
+- Every wheel says FAILED: model not physical: the measurements did not follow a smooth speed-up curve. Causes in order: steering buzzing or wheels not lined up straight (see the bullet above); a wheel off the floor or the robot on blocks; a drive motor inverted or a loose encoder wire; a very different kV warning above it. Fix those and run again. Nothing is changed when it fails (gains unchanged).
 
 ## The code to look at
 

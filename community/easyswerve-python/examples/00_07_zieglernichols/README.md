@@ -82,13 +82,14 @@ Rule used (RULE): ______   New P: ____   I: ____   D: ____   Saved? yes / no
 
 ## What you should see
 
-The console prints Ku and Tu for all four modules, then a line starting Rule "no overshoot" with P, I and D. The "after" overshoot is smaller than the "before" overshoot, and the gains are saved.
+The console prints Ku and Tu for all four modules, then a line starting Rule "gentle P" with P and zeros for I and D (the I and D rules can make the wheels buzz). The "after" overshoot is smaller than the "before" overshoot, and the gains are saved.
 
 If it does not:
 
 - Deploy stops with ERROR: Your robot tests failed, aborting upload. Upload anyways? [y/n]: the test run before the upload found a bug. Read the FAILED lines. A line that says no attribute iZone was a real bug in older copies of the code (the fix is the name IZone in easyswerve/drivetrain/configs.py); update your files. You can type y to upload anyway, but the robot would crash the first time the new gains are applied.
 - A module says "never kept oscillating": read the "last tries" lines it prints. If decay climbs toward 1.00 but P ran out, raise the maximum P (maxP in ZieglerNicholsTest). If there is no ringing at all, even at high P, the steering motor is current-limited: try ZieglerNicholsTest with currentLimitA=60, charge the battery, and check the module for binding.
 - Only one module has no result: check that module for binding or a loose encoder or motor.
+- Grinding or buzzing from the wheels after the test, even when the robot just sits enabled: the saved steering gains are too aggressive (an I of 100 or more, or a D that reacts to sensor noise). This happens when Tu is very short (under about 60 ms), because I = P / (0.5 x Tu) gets huge. Disable, open the dashboard and press Autotune/Reset to defaults, restart the robot code, and check the console line that starts [drive] gains. Then use RULE = "gentle P" (the default now): it keeps only P.
 - The robot code disconnects or the Driver Station shows a brownout: the battery is too low or the wiring has a poor connection. Charge the battery and check the main power connections.
 
 ## The code to look at
@@ -155,7 +156,7 @@ After each exercise, put the line back the way it was (or copy the example's rob
 
 ### Exercise 1
 
-In robot.py find RULE = "no overshoot". First write down Ku and Tu from your run. Work out the "PID (classic)" gains by hand from the RULES table, then change RULE to "PID (classic)", deploy, and run again. Do the numbers the code prints match yours? Which rule has the lowest overshoot?
+In robot.py find RULE = "gentle P". First write down Ku and Tu from your run. Work out the "PID (classic)" gains by hand from the RULES table, then change RULE to "PID (classic)", deploy, and run again. Do the numbers the code prints match yours? Which rule has the lowest overshoot?
 
 <details>
 <summary>Explain this in detail</summary>
