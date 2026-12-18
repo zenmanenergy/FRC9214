@@ -87,7 +87,7 @@ If it does not:
 - One wheel has a very different kV or a low R2: it is slipping, dragging or has a loose coupling. Check it before you trust the result.
 - The robot stopped partway: someone disabled it, or there was a brownout. Nothing was saved: run it again with a charged battery.
 - Grinding sounds while it drives: first read the line Steering gains in use that the code prints. If I is above about 20 or D is above 0.01, the steering is buzzing and the four wheels fight each other, which ruins the drive measurements. Disable, press Autotune/Reset to defaults on the dashboard, restart, and run again.
-- Every wheel says FAILED: model not physical: the measurements did not follow a smooth speed-up curve. Causes in order: steering buzzing or wheels not lined up straight (see the bullet above); a wheel off the floor or the robot on blocks; a drive motor inverted or a loose encoder wire; a very different kV warning above it. Fix those and run again. Nothing is changed when it fails (gains unchanged).
+- A wheel says FAILED: model not physical, or a line says steady-state fit, kA not measurable: the wheels respond within one 20 ms loop (a time constant around 12 ms), too fast for the full model to measure its inertia (kA) from 20 ms samples. The code now falls back to a steady-state fit that still gives good kS and kV, and assumes a 12 ms response for kA (it prints a note). If one wheel still fails and the other three fit, the code uses the three and warns you which wheel to check. If three or more fail, nothing is changed. Then check, in this order: steering buzzing or wheels not straight (see the bullet above); a wheel off the floor; a drive motor inverted or a loose encoder wire.
 
 ## The code to look at
 

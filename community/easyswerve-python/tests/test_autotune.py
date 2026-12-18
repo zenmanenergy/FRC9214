@@ -86,6 +86,22 @@ def test_fit_rejects_backward_motor():
     assert "inversion" in r.reason
 
 
+def test_fast_wheel_falls_back_to_steady_state_fit():
+    """A wheel that reaches speed in about half a loop (kA/kV = 12 ms) cannot show kA,
+    but kS and kV must still come out right when the fallback is allowed."""
+    kS, kV, kA = 0.07, 2.4, 0.029
+    runs = []
+    for prof, secs in ((lambda t: 0.75 * t, 7), (lambda t: -0.75 * t, 7), (lambda t: 5.0, 2), (lambda t: -5.0, 2)):
+        run = _plant(kS, kV, kA, prof, secs)
+        # encoder steps of 1.5 mm, like the real robot
+        run = [(t, volts, round(pos / 0.0015) * 0.0015) for t, volts, pos in run]
+        runs.append(run)
+    r = fit.fitFeedforward(runs, allowSteadyState=True)
+    assert r.ok
+    assert r.kV == pytest.approx(kV, rel=0.05)
+    assert r.kS == pytest.approx(kS, abs=0.1)
+
+
 def test_fit_rejects_motor_that_never_moved():
     runs = [[(i * 0.02, 1.0, 0.0) for i in range(300)]]
     assert not fit.fitFeedforward(runs).ok

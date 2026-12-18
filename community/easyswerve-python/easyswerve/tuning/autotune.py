@@ -466,10 +466,18 @@ class Autotuner:
         results = {}
         for name in names:
             runs = [samples[name] for samples, _ in runsByLabel.values()]
-            results[name] = fit.fitFeedforward(runs)
+            results[name] = fit.fitFeedforward(runs, allowSteadyState=(axis == DRIVE))
             self.report(f"  {name}: {results[name].describe()}")
         bad = [n for n, r in results.items() if not r.ok]
-        if bad:
+        if bad and axis == DRIVE and len(bad) == 1:
+            # One bad wheel should not throw away three good ones: use the
+            # good ones, and say loudly which wheel to check.
+            self.report(
+                f"  WARNING: {bad[0]} did not fit ({results[bad[0]].reason}); "
+                "using the other three. Check that wheel for binding, slipping or a loose encoder wire."
+            )
+            results = {n: r for n, r in results.items() if r.ok}
+        elif bad:
             self.fail(f"{axis} fit failed for {', '.join(bad)}: {results[bad[0]].reason}")
             return None
 
@@ -526,7 +534,15 @@ class Autotuner:
             return
         kS = fit.median([r.kS for r in results.values()])
         kV = fit.median([r.kV for r in results.values()])
-        kA = fit.median([r.kA for r in results.values()])
+        kAs = [r.kA for r in results.values() if r.kA > 0]
+        if kAs:
+            kA = fit.median(kAs)
+        else:
+            kA = kV * 0.012  # not measurable: the wheel reaches speed in under one 20 ms loop
+            self.report(
+                "  note: the wheels reach speed faster than one loop can show, so kA was not "
+                f"measured; assuming a 12 ms response (kA={kA:.5f}). kS and kV are fine."
+            )
 
         expectedKV = 12.0 / ModuleConstants.kDriveWheelFreeSpeedRps
         if abs(kV - expectedKV) / expectedKV > 0.4:

@@ -33,11 +33,14 @@ class FitResult:
     rows: int
     ok: bool
     reason: str = ""
+    static: bool = False  # True: kS and kV came from the steady-state fit; kA was not measurable
 
     def describe(self) -> str:
         return (
             f"kS={self.kS:.4f} kV={self.kV:.4f} kA={self.kA:.5f} "
-            f"R2={self.r2:.4f} rows={self.rows}" + ("" if self.ok else f" FAILED: {self.reason}")
+            f"R2={self.r2:.4f} rows={self.rows}"
+            + (" (steady-state fit, kA not measurable)" if self.static and self.ok else "")
+            + ("" if self.ok else f" FAILED: {self.reason}")
         )
 
 
@@ -78,8 +81,12 @@ def velocities(run: typing.Sequence[Sample]) -> typing.List[typing.Tuple[float, 
 def fitFeedforward(
     runs: typing.Sequence[typing.Sequence[Sample]],
     minVelocityFraction: float = 0.02,
+    allowSteadyState: bool = False,
 ) -> FitResult:
     """Fit kS, kV, kA from one or more recorded runs.
+
+    allowSteadyState: if the full model comes out non-physical (a wheel that
+    responds within one loop), fall back to a kS/kV-only fit (kA = 0).
 
     :param runs: each run is a list of (time, volts, position) samples taken at
                  a steady loop period (20 ms). Mix slow ramps and fast steps,
@@ -155,6 +162,14 @@ def fitFeedforward(
     r2 = 1.0 - ssRes / ssTot if ssTot > 0 else 0.0
 
     if not (0.0 < alpha < 1.0) or beta <= 0:
+        # A wheel that reaches its speed in well under one 20 ms loop (time
+        # constant of 10 ms or so) has alpha close to 0, and noise can push the
+        # estimate just below 0. The steady-state gain is still measurable, so
+        # try the simpler fit before giving up.
+        if allowSteadyState:
+            fallback = fitSteadyState(runs, minVelocityFraction)
+            if fallback.ok:
+                return fallback
         return FitResult(
             0, 0, 0, r2, len(used), False,
             f"model not physical (alpha={alpha:.4f}, beta={beta:.5f}); "
@@ -167,6 +182,70 @@ def fitFeedforward(
     ok = r2 >= 0.9 and kV > 0 and kA > 0
     reason = "" if ok else f"poor fit (R2={r2:.3f}); check for binding, slipping or loose wiring"
     return FitResult(kS, kV, kA, r2, len(used), ok, reason)
+
+
+def fitSteadyState(
+    runs: typing.Sequence[typing.Sequence[Sample]],
+    minVelocityFraction: float = 0.02,
+) -> FitResult:
+    """Fit kS and kV only, treating the wheel as responding within one loop.
+
+        vB = b1*VA + b2*VB + gamma*sign(v)      (alpha fixed at 0)
+
+    The voltages are exact, so ordinary least squares is unbiased, and even if
+    the wheel lags a little, the steady-state gain (so kV and kS) still comes
+    out right: only kA is lost, so it is returned as 0 (static=True).
+    """
+    rows = []
+    allDt = []
+    vmax = 0.0
+    for run in runs:
+        iv = velocities(run)
+        for k in range(1, len(iv) - 1):
+            dtA, voltsA, vA = iv[k]
+            dtB, voltsB, vB = iv[k + 1]
+            rows.append((vA, voltsA, voltsB, vB, dtA, dtB))
+            allDt.append(dtB)
+            vmax = max(vmax, abs(vA), abs(vB))
+    if len(rows) < 30 or vmax <= 0:
+        return FitResult(0, 0, 0, 0, len(rows), False, "not enough moving data", True)
+    allDt.sort()
+    dtMed = allDt[len(allDt) // 2]
+    thresh = minVelocityFraction * vmax
+    n = 3
+    xtx = [[0.0] * n for _ in range(n)]
+    xty = [0.0] * n
+    used = []
+    for vA, voltsA, voltsB, vB, dtA, dtB in rows:
+        if abs(vA) < thresh or abs(vB) < thresh or (vA > 0) != (vB > 0):
+            continue
+        if abs(dtA - dtMed) > 0.25 * dtMed or abs(dtB - dtMed) > 0.25 * dtMed:
+            continue
+        x = (voltsA, voltsB, 1.0 if vA > 0 else -1.0)
+        for i in range(n):
+            xty[i] += x[i] * vB
+            for j in range(n):
+                xtx[i][j] += x[i] * x[j]
+        used.append((x, vB))
+    if len(used) < 30:
+        return FitResult(0, 0, 0, 0, len(used), False, "not enough moving data", True)
+    try:
+        b1, b2, gamma = _solve(xtx, xty)
+    except ValueError as e:
+        return FitResult(0, 0, 0, 0, len(used), False, str(e), True)
+    beta = b1 + b2
+    mean = sum(y for _, y in used) / len(used)
+    ssTot = sum((y - mean) ** 2 for _, y in used)
+    ssRes = sum((y - (b1 * x[0] + b2 * x[1] + gamma * x[2])) ** 2 for x, y in used)
+    r2 = 1.0 - ssRes / ssTot if ssTot > 0 else 0.0
+    if beta <= 0:
+        return FitResult(0, 0, 0, r2, len(used), False,
+                         f"speed does not rise with voltage (beta={beta:.5f}); check motor inversion", True)
+    kV = 1.0 / beta
+    kS = -gamma / beta
+    ok = r2 >= 0.9 and kV > 0
+    reason = "" if ok else f"poor fit (R2={r2:.3f}); check for binding, slipping or loose wiring"
+    return FitResult(kS, kV, 0.0, r2, len(used), ok, reason, True)
 
 
 def estimateDelay(
