@@ -148,6 +148,14 @@ class MyRobot(commands2.TimedCommandRobot):                                   # 
         print(f"After:  {describe(self.after)}")
         settled = self.after["settleS"] is not None                           # did it settle?
         calm = self.after["overshootPct"] < GOOD_OVERSHOOT_PCT                # and overshoot little?
+        b, a = self.before, self.after                                        # the results with the old and the new gains
+        better = (b["settleS"] is None) or (settled and a["settleS"] <= 0.9 * b["settleS"])   # at least 10 percent quicker
+        no_worse = a["overshootPct"] <= b["overshootPct"] + 2.0               # and not wigglier than before
+        if settled and calm and not (better and no_worse):                    # fine, but no improvement: keep the old ones
+            print("The new gains are not better than the old ones, so NOT saved (old gains back).")
+            print("That is a good result: the gains you started with were already fine.")
+            self.drivetrain.applyGains(self.oldGains)
+            return
         if settled and calm:                                                  # good: keep them
             path = self.drivetrain.saveGains(self.newGains)                   # save on the roboRIO
             print(f"Saved to {path}. These are used from now on.")
